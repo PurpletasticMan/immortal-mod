@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -56,6 +57,7 @@ public final class ModEvents {
 		registerHero();
 		registerSwordBlocks();
 		registerOres();
+		registerMagic();
 	}
 
 	// ------------------------------------------------------------ hearts persist
@@ -102,32 +104,48 @@ public final class ModEvents {
 			if (!(entity instanceof ServerPlayer player) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 				return true;
 			}
-			boolean godly = hasInInventory(player, ModItems.GODLY_TOTEM);
-			boolean immortal = hasInInventory(player, ModItems.IMMORTAL_TOTEM);
-			if (!godly && !immortal) {
+			// strongest totem first: Godly (5 uses), Immortal (3 uses), Galaxy (2 uses)
+			int tier = 3;
+			ItemStack totem = findTotem(player, ModItems.GODLY_TOTEM);
+			if (totem.isEmpty()) {
+				tier = 2;
+				totem = findTotem(player, ModItems.IMMORTAL_TOTEM);
+			}
+			if (totem.isEmpty()) {
+				tier = 1;
+				totem = findTotem(player, ModItems.GALAXY_TOTEM);
+			}
+			if (totem.isEmpty()) {
 				return true;
 			}
-			player.setHealth(godly ? player.getMaxHealth() : Math.max(1.0F, player.getMaxHealth() * 0.5F));
+			float fraction = tier == 3 ? 1.0F : tier == 2 ? 0.5F : 0.3F;
+			player.setHealth(Math.max(1.0F, player.getMaxHealth() * fraction));
 			player.removeAllEffects();
-			player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, godly ? 20 * 45 : 20 * 20, godly ? 3 : 1));
-			player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 20 * 30, godly ? 9 : 4));
+			player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * (tier == 3 ? 45 : tier == 2 ? 20 : 10), tier));
+			player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 20 * 30, tier * 2));
 			player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20 * 40, 0));
-			player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20 * 10, godly ? 4 : 2));
+			player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20 * 10, tier + 1));
 			ServerLevel level = (ServerLevel) player.level();
 			level.broadcastEntityEvent(player, (byte) 35); // vanilla totem pop animation
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
-			return false; // cancel the death; the totem is NOT consumed
+			// each save costs one use; the totem breaks when its uses run out
+			totem.setDamageValue(totem.getDamageValue() + 1);
+			if (totem.getDamageValue() >= totem.getMaxDamage()) {
+				totem.shrink(1);
+			}
+			return false; // cancel the death
 		});
 	}
 
-	private static boolean hasInInventory(ServerPlayer player, Item item) {
+	private static ItemStack findTotem(ServerPlayer player, Item item) {
 		Inventory inv = player.getInventory();
 		for (int i = 0; i < inv.getContainerSize(); i++) {
-			if (inv.getItem(i).is(item)) {
-				return true;
+			ItemStack stack = inv.getItem(i);
+			if (stack.is(item)) {
+				return stack;
 			}
 		}
-		return false;
+		return ItemStack.EMPTY;
 	}
 
 	// ------------------------------------------------------------ armour sets
@@ -135,6 +153,9 @@ public final class ModEvents {
 	private static void registerArmourSets() {
 		// godly armour: no fall damage
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+			if (entity instanceof ServerPlayer shielded && MagicManager.hasShield(shielded.getUUID())) {
+				return false; // Celestial Shield bubble
+			}
 			if (entity instanceof ServerPlayer player && source.is(DamageTypeTags.IS_FALL) && wearing(player, ModItems.GODLY_HELMET, ModItems.GODLY_CHESTPLATE, ModItems.GODLY_LEGGINGS, ModItems.GODLY_BOOTS)) {
 				return false;
 			}
@@ -279,6 +300,39 @@ public final class ModEvents {
 			}
 		}
 		return null;
+	}
+
+	// ------------------------------------------------------------ magic items, scythe combo, galaxy arrow bonus
+
+	private static boolean applyingBonus = false;
+
+	private static void registerMagic() {
+		ServerTickEvents.END_SERVER_TICK.register(MagicManager::tick);
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+			MagicManager.onAttack(player, entity);
+			return InteractionResult.PASS;
+		});
+		// Galaxy arrows hit harder: the arrow entity reports the item it was shot from
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
+			if (applyingBonus || blocked || source.getDirectEntity() == null || !(entity.level() instanceof ServerLevel serverLevel)) {
+				return;
+			}
+			ItemStack shotFrom = source.getDirectEntity().getPickResult();
+			if (shotFrom == null || !shotFrom.is(ModItems.GALAXY_ARROW)) {
+				return;
+			}
+			applyingBonus = true;
+			try {
+				float remaining = entity.getHealth() - 4.0F;
+				if (remaining <= 0.0F) {
+					entity.kill(serverLevel);
+				} else {
+					entity.setHealth(remaining);
+				}
+			} finally {
+				applyingBonus = false;
+			}
+		});
 	}
 
 	// ------------------------------------------------------------ ores: End outer islands only (not the main island)

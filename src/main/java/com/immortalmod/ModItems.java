@@ -21,7 +21,11 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.food.FoodProperties;
+import com.immortalmod.item.MagicItems;
+import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
@@ -97,8 +101,8 @@ public final class ModItems {
 	public static final Item IMMORTAL_BOOTS = armor("immortal_boots", ModMaterials.IMMORTAL_ARMOR, ArmorType.BOOTS, Rarity.EPIC, "Wear all 4: Resistance, Strength, Fire Resistance, Night Vision");
 	public static final Item IMMORTAL_ENDER_PEARL = register("immortal_ender_pearl",
 			p -> new InfinitePearlItem(p, 1.5F),
-			base("immortal_ender_pearl").rarity(Rarity.EPIC).fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
-	public static final Item IMMORTAL_TOTEM = simple("immortal_totem", p -> p.rarity(Rarity.EPIC).fireResistant().stacksTo(1));
+			base("immortal_ender_pearl").stacksTo(1).rarity(Rarity.EPIC).fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+	public static final Item IMMORTAL_TOTEM = simple("immortal_totem", p -> p.rarity(Rarity.EPIC).fireResistant().durability(3));
 	public static final Item HEART = register("heart", p -> new HeartItem(p, ModAttachments.NORMAL_HEARTS, 1),
 			base("heart").rarity(Rarity.RARE));
 	public static final Item IMMORTAL_HEART = register("immortal_heart", p -> new HeartItem(p, ModAttachments.IMMORTAL_HEARTS, 5),
@@ -125,8 +129,8 @@ public final class ModItems {
 	public static final Item GODLY_BOOTS = armor("godly_boots", ModMaterials.GODLY_ARMOR, ArmorType.BOOTS, Rarity.EPIC, "Wear all 4: FLY, no fall damage, god-tier buffs");
 	public static final Item GODLY_ENDER_PEARL = register("godly_ender_pearl",
 			p -> new InfinitePearlItem(p, 3.0F),
-			base("godly_ender_pearl").rarity(Rarity.EPIC).fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
-	public static final Item GODLY_TOTEM = simple("godly_totem", p -> p.rarity(Rarity.EPIC).fireResistant().stacksTo(1)
+			base("godly_ender_pearl").stacksTo(1).rarity(Rarity.EPIC).fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+	public static final Item GODLY_TOTEM = simple("godly_totem", p -> p.rarity(Rarity.EPIC).fireResistant().durability(5)
 			.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 	public static final Item GODLY_HEART = register("godly_heart", p -> new HeartItem(p, ModAttachments.GODLY_HEARTS, 10),
 			base("godly_heart").rarity(Rarity.EPIC).fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
@@ -150,6 +154,45 @@ public final class ModItems {
 	public static final Item GALAXY_ORE = setBlock("galaxy_ore", ModBlocks.GALAXY_ORE, Rarity.UNCOMMON);
 	public static final Item IMMORTAL_ORE = setBlock("immortal_ore", ModBlocks.IMMORTAL_ORE, Rarity.EPIC);
 	public static final Item GODLY_ORE = setBlock("godly_ore", ModBlocks.GODLY_ORE, Rarity.EPIC);
+
+	// ---- galaxy totem + apple, bows, arrows, magic items ----
+	public static final Item GALAXY_TOTEM = simple("galaxy_totem", p -> p.rarity(Rarity.UNCOMMON).fireResistant().durability(2));
+	public static final Item GALAXY_APPLE = apple("galaxy_apple", Rarity.RARE, List.of(
+			new MobEffectInstance(MobEffects.REGENERATION, 20 * 20, 2),
+			new MobEffectInstance(MobEffects.ABSORPTION, 20 * 60, 2),
+			new MobEffectInstance(MobEffects.SPEED, 20 * 60, 0)));
+
+	public static final Item GALAXY_BOW = register("galaxy_bow", BowItem::new,
+			base("galaxy_bow").durability(900).enchantable(22).rarity(Rarity.UNCOMMON));
+	public static final Item IMMORTAL_BOW = register("immortal_bow", BowItem::new,
+			unbreakable(base("immortal_bow").durability(900).enchantable(30).rarity(Rarity.EPIC).fireResistant()));
+	public static final Item GODLY_BOW = register("godly_bow", BowItem::new,
+			unbreakable(base("godly_bow").durability(900).enchantable(40).rarity(Rarity.EPIC).fireResistant()
+					.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)));
+
+	// arrows carry their status effects as potion contents (like tipped arrows); Galaxy arrows also add bonus damage in ModEvents
+	public static final Item GALAXY_ARROW = register("galaxy_arrow", ArrowItem::new,
+			base("galaxy_arrow").rarity(Rarity.UNCOMMON).component(DataComponents.POTION_CONTENTS,
+					PotionContents.EMPTY.withEffectAdded(new MobEffectInstance(MobEffects.GLOWING, 20 * 10, 0))));
+	public static final Item IMMORTAL_ARROW = register("immortal_arrow", ArrowItem::new,
+			base("immortal_arrow").rarity(Rarity.EPIC).component(DataComponents.POTION_CONTENTS,
+					PotionContents.EMPTY.withEffectAdded(new MobEffectInstance(MobEffects.POISON, 20 * 8, 1))
+							.withEffectAdded(new MobEffectInstance(MobEffects.GLOWING, 20 * 10, 0))));
+	public static final Item GODLY_ARROW = register("godly_arrow", ArrowItem::new,
+			base("godly_arrow").rarity(Rarity.EPIC).component(DataComponents.POTION_CONTENTS,
+					PotionContents.EMPTY.withEffectAdded(new MobEffectInstance(MobEffects.GLOWING, 20 * 10, 0))
+							.withEffectAdded(new MobEffectInstance(MobEffects.MINING_FATIGUE, 20 * 8, 1))
+							.withEffectAdded(new MobEffectInstance(MobEffects.SLOWNESS, 20 * 8, 1))));
+
+	public static final Item STARFALL_WAND = register("starfall_wand", MagicItems.StarfallWandItem::new,
+			base("starfall_wand").stacksTo(1).rarity(Rarity.EPIC).fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+	public static final Item CELESTIAL_SHIELD = register("celestial_shield", MagicItems.CelestialShieldItem::new,
+			base("celestial_shield").stacksTo(1).rarity(Rarity.EPIC).fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+	public static final Item GRAVITY_ORB = register("gravity_orb", MagicItems.GravityOrbItem::new,
+			base("gravity_orb").stacksTo(1).rarity(Rarity.EPIC).fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+	public static final Item IMMORTAL_SCYTHE = register("immortal_scythe", MagicItems.DashScytheItem::new,
+			unbreakable(base("immortal_scythe").stacksTo(1).rarity(Rarity.EPIC).fireResistant()
+					.component(DataComponents.ATTRIBUTE_MODIFIERS, scytheAttributes())));
 
 	private ModItems() {
 	}
@@ -210,6 +253,14 @@ public final class ModItems {
 			p = unbreakable(p).fireResistant();
 		}
 		return register(name, Item::new, p);
+	}
+
+	private static ItemAttributeModifiers scytheAttributes() {
+		return ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 14.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(ImmortalMod.id("scythe_reach"), 1.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build();
 	}
 
 	private static ItemAttributeModifiers spearAttributes(String tier, double damage, double reach) {
