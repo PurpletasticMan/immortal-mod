@@ -1,3 +1,4 @@
+// Immortal & Godly - a Minecraft mod by PurpletasticMan
 package com.immortalmod;
 
 import com.immortalmod.item.GoldenFoodItem;
@@ -142,6 +143,8 @@ public final class ModItems {
 	public static final Item IRON_SWORD_BLOCK = swordBlock("iron_sword_block", ModBlocks.IRON_SWORD_BLOCK, net.minecraft.world.item.ToolMaterial.IRON, false);
 	public static final Item DIAMOND_SWORD_BLOCK = swordBlock("diamond_sword_block", ModBlocks.DIAMOND_SWORD_BLOCK, net.minecraft.world.item.ToolMaterial.DIAMOND, false);
 	public static final Item NETHERITE_SWORD_BLOCK = swordBlock("netherite_sword_block", ModBlocks.NETHERITE_SWORD_BLOCK, net.minecraft.world.item.ToolMaterial.NETHERITE, false);
+	public static final Item GALAXY_SWORD_BLOCK = swordBlock("galaxy_sword_block", ModBlocks.GALAXY_SWORD_BLOCK, ModMaterials.GALAXY_TOOLS, false);
+	public static final Item VOID_SWORD_BLOCK = swordBlock("void_sword_block", ModBlocks.VOID_SWORD_BLOCK, ModMaterials.VOID_TOOLS, false);
 	public static final Item IMMORTAL_SWORD_BLOCK = swordBlock("immortal_sword_block", ModBlocks.IMMORTAL_SWORD_BLOCK, ModMaterials.IMMORTAL_TOOLS, true);
 	public static final Item GODLY_SWORD_BLOCK = swordBlock("godly_sword_block", ModBlocks.GODLY_SWORD_BLOCK, ModMaterials.GODLY_TOOLS, true);
 
@@ -193,6 +196,33 @@ public final class ModItems {
 	public static final Item IMMORTAL_SCYTHE = register("immortal_scythe", MagicItems.DashScytheItem::new,
 			unbreakable(base("immortal_scythe").stacksTo(1).rarity(Rarity.EPIC).fireResistant()
 					.component(DataComponents.ATTRIBUTE_MODIFIERS, scytheAttributes())));
+
+	// ---- void gear (stronger than Galaxy, weaker than Immortal) ----
+	public static final Item VOID_INGOT = simple("void_ingot", p -> p.rarity(Rarity.RARE));
+	public static final Item VOID_PICKAXE = register("void_pickaxe", Item::new,
+			base("void_pickaxe").pickaxe(ModMaterials.VOID_TOOLS, 1.0F, -2.8F).rarity(Rarity.RARE));
+	public static final Item VOID_AXE = register("void_axe", Item::new,
+			base("void_axe").axe(ModMaterials.VOID_TOOLS, 5.0F, -3.0F).rarity(Rarity.RARE));
+	public static final Item VOID_SWORD = register("void_sword", Item::new,
+			base("void_sword").sword(ModMaterials.VOID_TOOLS, 3.0F, -2.4F).rarity(Rarity.RARE));
+	public static final Item VOID_HELMET = armor("void_helmet", ModMaterials.VOID_ARMOR, ArmorType.HELMET, Rarity.RARE, "");
+	public static final Item VOID_CHESTPLATE = armor("void_chestplate", ModMaterials.VOID_ARMOR, ArmorType.CHESTPLATE, Rarity.RARE, "");
+	public static final Item VOID_LEGGINGS = armor("void_leggings", ModMaterials.VOID_ARMOR, ArmorType.LEGGINGS, Rarity.RARE, "");
+	public static final Item VOID_BOOTS = armor("void_boots", ModMaterials.VOID_ARMOR, ArmorType.BOOTS, Rarity.RARE, "");
+	public static final Item VOID_TOTEM = simple("void_totem", p -> p.rarity(Rarity.RARE).fireResistant().durability(2));
+	public static final Item VOID_APPLE = apple("void_apple", Rarity.RARE, List.of(
+			new MobEffectInstance(MobEffects.REGENERATION, 20 * 25, 2),
+			new MobEffectInstance(MobEffects.ABSORPTION, 20 * 90, 3),
+			new MobEffectInstance(MobEffects.SPEED, 20 * 90, 1),
+			new MobEffectInstance(MobEffects.RESISTANCE, 20 * 30, 0)));
+	public static final Item VOID_BOW = register("void_bow", BowItem::new,
+			base("void_bow").durability(1500).enchantable(26).rarity(Rarity.RARE));
+	public static final Item VOID_ARROW = register("void_arrow", ArrowItem::new,
+			base("void_arrow").rarity(Rarity.RARE).component(DataComponents.POTION_CONTENTS,
+					PotionContents.EMPTY.withEffectAdded(new MobEffectInstance(MobEffects.GLOWING, 20 * 10, 0))
+							.withEffectAdded(new MobEffectInstance(MobEffects.SLOWNESS, 20 * 6, 0))));
+	public static final Item VOID_BLOCK = setBlock("void_block", ModBlocks.VOID_BLOCK, Rarity.RARE);
+	public static final Item VOID_ORE = setBlock("void_ore", ModBlocks.VOID_ORE, Rarity.RARE);
 
 	private ModItems() {
 	}
@@ -249,7 +279,7 @@ public final class ModItems {
 
 	private static Item armor(String name, net.minecraft.world.item.equipment.ArmorMaterial material, ArmorType slot, Rarity rarity, String loreLine) {
 		Item.Properties p = base(name).humanoidArmor(material, slot).rarity(rarity);
-		if (material != ModMaterials.PURPLE_HERO_ARMOR && material != ModMaterials.GALAXY_ARMOR) {
+		if (material != ModMaterials.PURPLE_HERO_ARMOR && material != ModMaterials.GALAXY_ARMOR && material != ModMaterials.VOID_ARMOR) {
 			p = unbreakable(p).fireResistant();
 		}
 		return register(name, Item::new, p);

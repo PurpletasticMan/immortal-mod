@@ -1,3 +1,4 @@
+// Immortal & Godly - a Minecraft mod by PurpletasticMan
 package com.immortalmod;
 
 import java.util.HashSet;
@@ -104,27 +105,28 @@ public final class ModEvents {
 			if (!(entity instanceof ServerPlayer player) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 				return true;
 			}
-			// strongest totem first: Godly (5 uses), Immortal (3 uses), Galaxy (2 uses)
-			int tier = 3;
-			ItemStack totem = findTotem(player, ModItems.GODLY_TOTEM);
-			if (totem.isEmpty()) {
-				tier = 2;
-				totem = findTotem(player, ModItems.IMMORTAL_TOTEM);
+			// strongest totem first: Godly (5 uses), Immortal (3), Void (2), Galaxy (2)
+			Item[] order = {ModItems.GODLY_TOTEM, ModItems.IMMORTAL_TOTEM, ModItems.VOID_TOTEM, ModItems.GALAXY_TOTEM};
+			float[] fractions = {1.0F, 0.5F, 0.4F, 0.3F};
+			int[] powers = {3, 2, 2, 1};
+			ItemStack totem = ItemStack.EMPTY;
+			int tier = -1;
+			for (int i = 0; i < order.length && tier < 0; i++) {
+				totem = findTotem(player, order[i]);
+				if (!totem.isEmpty()) {
+					tier = i;
+				}
 			}
-			if (totem.isEmpty()) {
-				tier = 1;
-				totem = findTotem(player, ModItems.GALAXY_TOTEM);
-			}
-			if (totem.isEmpty()) {
+			if (tier < 0) {
 				return true;
 			}
-			float fraction = tier == 3 ? 1.0F : tier == 2 ? 0.5F : 0.3F;
-			player.setHealth(Math.max(1.0F, player.getMaxHealth() * fraction));
+			int power = powers[tier];
+			player.setHealth(Math.max(1.0F, player.getMaxHealth() * fractions[tier]));
 			player.removeAllEffects();
-			player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * (tier == 3 ? 45 : tier == 2 ? 20 : 10), tier));
-			player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 20 * 30, tier * 2));
+			player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * (power == 3 ? 45 : power == 2 ? 20 : 10), power));
+			player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 20 * 30, power * 2));
 			player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20 * 40, 0));
-			player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20 * 10, tier + 1));
+			player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20 * 10, power + 1));
 			ServerLevel level = (ServerLevel) player.level();
 			level.broadcastEntityEvent(player, (byte) 35); // vanilla totem pop animation
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -190,6 +192,12 @@ public final class ModEvents {
 				}
 				if (wearing(player, ModItems.GALAXY_HELMET, ModItems.GALAXY_CHESTPLATE, ModItems.GALAXY_LEGGINGS, ModItems.GALAXY_BOOTS)) {
 					effect(player, MobEffects.SPEED, 0);
+					effect(player, MobEffects.NIGHT_VISION, 0, 260);
+				}
+				if (wearing(player, ModItems.VOID_HELMET, ModItems.VOID_CHESTPLATE, ModItems.VOID_LEGGINGS, ModItems.VOID_BOOTS)) {
+					effect(player, MobEffects.SPEED, 1);
+					effect(player, MobEffects.JUMP_BOOST, 0);
+					effect(player, MobEffects.RESISTANCE, 0);
 					effect(player, MobEffects.NIGHT_VISION, 0, 260);
 				}
 				// purple hero chestplate: only while switched on with the hotkey
@@ -293,7 +301,8 @@ public final class ModEvents {
 		for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX); x++) {
 			for (int y = Mth.floor(box.minY); y <= Mth.floor(box.maxY); y++) {
 				for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ); z++) {
-					if (level.getBlockState(pos.set(x, y, z)).getBlock() instanceof ModBlocks.SwordBlock sword) {
+					BlockState state = level.getBlockState(pos.set(x, y, z));
+					if (state.getBlock() instanceof ModBlocks.SwordBlock sword && state.getShape(level, pos).bounds().move(pos).intersects(box)) {
 						return sword;
 					}
 				}
@@ -318,12 +327,13 @@ public final class ModEvents {
 				return;
 			}
 			ItemStack shotFrom = source.getDirectEntity().getPickResult();
-			if (shotFrom == null || !shotFrom.is(ModItems.GALAXY_ARROW)) {
+			float bonus = shotFrom == null ? 0.0F : shotFrom.is(ModItems.VOID_ARROW) ? 6.0F : shotFrom.is(ModItems.GALAXY_ARROW) ? 4.0F : 0.0F;
+			if (bonus <= 0.0F) {
 				return;
 			}
 			applyingBonus = true;
 			try {
-				float remaining = entity.getHealth() - 4.0F;
+				float remaining = entity.getHealth() - bonus;
 				if (remaining <= 0.0F) {
 					entity.kill(serverLevel);
 				} else {

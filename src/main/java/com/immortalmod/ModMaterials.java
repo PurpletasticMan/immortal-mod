@@ -1,3 +1,4 @@
+// Immortal & Godly - a Minecraft mod by PurpletasticMan
 package com.immortalmod;
 
 import java.util.Map;
@@ -15,6 +16,7 @@ public final class ModMaterials {
 	// ToolMaterial(incorrectBlocksTag, durability, miningSpeed, attackDamageBonus, enchantability, repairTag)
 	public static final ToolMaterial BEDROCK_TOOLS = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 5000, 30.0F, 4.0F, 25, ItemTags.NETHERITE_TOOL_MATERIALS);
 	public static final ToolMaterial GALAXY_TOOLS = new ToolMaterial(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 2500, 12.0F, 5.0F, 22, ItemTags.DIAMOND_TOOL_MATERIALS);
+	public static final ToolMaterial VOID_TOOLS = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 3500, 18.0F, 6.5F, 26, ItemTags.NETHERITE_TOOL_MATERIALS);
 	public static final ToolMaterial IMMORTAL_TOOLS = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 5000, 35.0F, 8.0F, 30, ItemTags.NETHERITE_TOOL_MATERIALS);
 	public static final ToolMaterial GODLY_TOOLS = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 9999, 120.0F, 20.0F, 40, ItemTags.NETHERITE_TOOL_MATERIALS);
 
@@ -24,6 +26,12 @@ public final class ModMaterials {
 			Map.of(ArmorType.BOOTS, 2, ArmorType.LEGGINGS, 5, ArmorType.CHESTPLATE, 7, ArmorType.HELMET, 2, ArmorType.BODY, 9),
 			22, SoundEvents.ARMOR_EQUIP_DIAMOND, 1.0F, 0.0F,
 			ItemTags.REPAIRS_DIAMOND_ARMOR, asset("galaxy"));
+
+	public static final ArmorMaterial VOID_ARMOR = new ArmorMaterial(
+			55,
+			Map.of(ArmorType.BOOTS, 3, ArmorType.LEGGINGS, 6, ArmorType.CHESTPLATE, 8, ArmorType.HELMET, 3, ArmorType.BODY, 11),
+			26, SoundEvents.ARMOR_EQUIP_NETHERITE, 3.0F, 0.0F,
+			ItemTags.REPAIRS_NETHERITE_ARMOR, asset("void"));
 
 	public static final ArmorMaterial IMMORTAL_ARMOR = new ArmorMaterial(
 			100,

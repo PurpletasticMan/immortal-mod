@@ -1,38 +1,81 @@
+// Immortal & Godly - a Minecraft mod by PurpletasticMan
 package com.immortalmod;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ModBlocks {
-	/** A solid block that hurts anything touching its sides, top or bottom (see ModEvents). */
+	/**
+	 * A sword standing in the ground (or sticking out of a wall or ceiling) that hurts anything touching it.
+	 * It points away from the face you click when you place it.
+	 */
 	public static class SwordBlock extends Block {
+		public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
+		private static final VoxelShape UP_DOWN = Block.box(5.0, 0.0, 5.0, 11.0, 16.0, 11.0);
+		private static final VoxelShape NORTH_SOUTH = Block.box(5.0, 5.0, 0.0, 11.0, 11.0, 16.0);
+		private static final VoxelShape EAST_WEST = Block.box(0.0, 5.0, 5.0, 16.0, 11.0, 11.0);
+
 		public final float damage;
 
 		public SwordBlock(BlockBehaviour.Properties properties, float damage) {
 			super(properties);
 			this.damage = damage;
+			this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP));
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			builder.add(FACING);
+		}
+
+		@Override
+		public BlockState getStateForPlacement(BlockPlaceContext context) {
+			return this.defaultBlockState().setValue(FACING, context.getClickedFace());
+		}
+
+		@Override
+		protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+			return switch (state.getValue(FACING).getAxis()) {
+				case Y -> UP_DOWN;
+				case Z -> NORTH_SOUTH;
+				case X -> EAST_WEST;
+			};
 		}
 	}
 
-	// spiky sword blocks: damage per hit, stronger each tier
+	// standing sword blocks: damage per hit, stronger each tier
 	public static final Block IRON_SWORD_BLOCK = sword("iron_sword_block", 3.0F);
 	public static final Block DIAMOND_SWORD_BLOCK = sword("diamond_sword_block", 5.0F);
 	public static final Block NETHERITE_SWORD_BLOCK = sword("netherite_sword_block", 7.0F);
+	public static final Block GALAXY_SWORD_BLOCK = sword("galaxy_sword_block", 8.0F);
+	public static final Block VOID_SWORD_BLOCK = sword("void_sword_block", 10.0F);
 	public static final Block IMMORTAL_SWORD_BLOCK = sword("immortal_sword_block", 12.0F);
 	public static final Block GODLY_SWORD_BLOCK = sword("godly_sword_block", 40.0F);
 
 	// animated blocks, one per armour set
 	public static final Block GALAXY_BLOCK = registerSet("galaxy_block", 5);
+	public static final Block VOID_BLOCK = registerSet("void_block", 6);
 	public static final Block IMMORTAL_BLOCK = registerSet("immortal_block", 9);
 	public static final Block GODLY_BLOCK = registerSet("godly_block", 15);
 
 	// ores found in the End's outer islands
 	public static final Block GALAXY_ORE = registerOre("galaxy_ore", 3);
+	public static final Block VOID_ORE = registerOre("void_ore", 4);
 	public static final Block IMMORTAL_ORE = registerOre("immortal_ore", 5);
 	public static final Block GODLY_ORE = registerOre("godly_ore", 9);
 
@@ -41,7 +84,7 @@ public final class ModBlocks {
 
 	private static Block sword(String name, float damage) {
 		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ImmortalMod.id(name));
-		Block block = new SwordBlock(BlockBehaviour.Properties.of().strength(4.0F, 8.0F).sound(SoundType.METAL).setId(key), damage);
+		Block block = new SwordBlock(BlockBehaviour.Properties.of().strength(4.0F, 8.0F).sound(SoundType.METAL).noOcclusion().setId(key), damage);
 		return Registry.register(BuiltInRegistries.BLOCK, key, block);
 	}
 
