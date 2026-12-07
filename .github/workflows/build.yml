@@ -9,7 +9,7 @@ jobs:
         uses: actions/checkout@v6
       - name: generate mod assets
         run: |
-          python3 -m pip install --break-system-packages pillow
+          python3 -m pip install --break-system-packages pillow numpy
           python3 generate_assets.py
       - name: validate gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
