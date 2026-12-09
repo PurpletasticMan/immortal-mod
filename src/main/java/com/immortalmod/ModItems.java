@@ -140,13 +140,13 @@ public final class ModItems {
 	public static final Item PURPLE_HERO_CHESTPLATE = armor("purple_hero_chestplate", ModMaterials.PURPLE_HERO_ARMOR, ArmorType.CHESTPLATE, Rarity.RARE, "Wear all 4: Speed, Jump Boost, Strength");
 
 	// ---- enchantable sword blocks (made in the stonecutter) ----
-	public static final Item IRON_SWORD_BLOCK = swordBlock("iron_sword_block", ModBlocks.IRON_SWORD_BLOCK, net.minecraft.world.item.ToolMaterial.IRON, false);
-	public static final Item DIAMOND_SWORD_BLOCK = swordBlock("diamond_sword_block", ModBlocks.DIAMOND_SWORD_BLOCK, net.minecraft.world.item.ToolMaterial.DIAMOND, false);
-	public static final Item NETHERITE_SWORD_BLOCK = swordBlock("netherite_sword_block", ModBlocks.NETHERITE_SWORD_BLOCK, net.minecraft.world.item.ToolMaterial.NETHERITE, false);
-	public static final Item GALAXY_SWORD_BLOCK = swordBlock("galaxy_sword_block", ModBlocks.GALAXY_SWORD_BLOCK, ModMaterials.GALAXY_TOOLS, false);
-	public static final Item VOID_SWORD_BLOCK = swordBlock("void_sword_block", ModBlocks.VOID_SWORD_BLOCK, ModMaterials.VOID_TOOLS, false);
-	public static final Item IMMORTAL_SWORD_BLOCK = swordBlock("immortal_sword_block", ModBlocks.IMMORTAL_SWORD_BLOCK, ModMaterials.IMMORTAL_TOOLS, true);
-	public static final Item GODLY_SWORD_BLOCK = swordBlock("godly_sword_block", ModBlocks.GODLY_SWORD_BLOCK, ModMaterials.GODLY_TOOLS, true);
+	public static final Item WOODEN_SWORD_BLOCK = swordBlock("wooden_sword_block", ModBlocks.WOODEN_SWORD_BLOCK, ToolMaterial.WOOD);
+	public static final Item STONE_SWORD_BLOCK = swordBlock("stone_sword_block", ModBlocks.STONE_SWORD_BLOCK, ToolMaterial.STONE);
+	public static final Item IRON_SWORD_BLOCK = swordBlock("iron_sword_block", ModBlocks.IRON_SWORD_BLOCK, ToolMaterial.IRON);
+	public static final Item GOLDEN_SWORD_BLOCK = swordBlock("golden_sword_block", ModBlocks.GOLDEN_SWORD_BLOCK, ToolMaterial.GOLD);
+	public static final Item DIAMOND_SWORD_BLOCK = swordBlock("diamond_sword_block", ModBlocks.DIAMOND_SWORD_BLOCK, ToolMaterial.DIAMOND);
+	public static final Item NETHERITE_SWORD_BLOCK = swordBlock("netherite_sword_block", ModBlocks.NETHERITE_SWORD_BLOCK, ToolMaterial.NETHERITE);
+	public static final Item SPIKE_TRAP = setBlock("spike_trap", ModBlocks.SPIKE_TRAP, Rarity.COMMON);
 
 	// ---- animated set blocks ----
 	public static final Item GALAXY_BLOCK = setBlock("galaxy_block", ModBlocks.GALAXY_BLOCK, Rarity.UNCOMMON);
@@ -308,11 +308,8 @@ public final class ModItems {
 		return item;
 	}
 
-	private static Item swordBlock(String name, Block block, ToolMaterial material, boolean indestructible) {
+	private static Item swordBlock(String name, Block block, ToolMaterial material) {
 		Item.Properties p = base(name).useBlockDescriptionPrefix().sword(material, 3.0F, -2.4F);
-		if (indestructible) {
-			p = unbreakable(p).fireResistant().rarity(Rarity.EPIC);
-		}
 		BlockItem item = Registry.register(BuiltInRegistries.ITEM, key(name), new BlockItem(block, p));
 		ALL.add(item);
 		return item;

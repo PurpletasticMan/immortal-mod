@@ -17,24 +17,41 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ModBlocks {
+	/** Base for blocks you can walk through that hurt whatever touches them (see ModEvents). */
+	public static class ContactBlock extends Block {
+		public final float damage;
+		/** Slowness level applied while touching (-1 = none). */
+		public final int slowness;
+
+		public ContactBlock(BlockBehaviour.Properties properties, float damage, int slowness) {
+			super(properties);
+			this.damage = damage;
+			this.slowness = slowness;
+		}
+
+		@Override
+		protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+			return Shapes.empty(); // phasable: you can walk straight through it
+		}
+	}
+
 	/**
-	 * A sword standing in the ground (or sticking out of a wall or ceiling) that hurts anything touching it.
+	 * A sword standing in the ground (or sticking out of a wall or ceiling). You can walk through it,
+	 * but you are slowed right down and take damage while you touch it.
 	 * It points away from the face you click when you place it.
 	 */
-	public static class SwordBlock extends Block {
+	public static class SwordBlock extends ContactBlock {
 		public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 		private static final VoxelShape UP_DOWN = Block.box(5.0, 0.0, 5.0, 11.0, 16.0, 11.0);
 		private static final VoxelShape NORTH_SOUTH = Block.box(5.0, 5.0, 0.0, 11.0, 11.0, 16.0);
 		private static final VoxelShape EAST_WEST = Block.box(0.0, 5.0, 5.0, 16.0, 11.0, 11.0);
 
-		public final float damage;
-
 		public SwordBlock(BlockBehaviour.Properties properties, float damage) {
-			super(properties);
-			this.damage = damage;
+			super(properties, damage, 5);
 			this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP));
 		}
 
@@ -58,16 +75,31 @@ public final class ModBlocks {
 		}
 	}
 
-	// standing sword blocks: damage per hit, stronger each tier
-	public static final Block IRON_SWORD_BLOCK = sword("iron_sword_block", 3.0F);
-	public static final Block DIAMOND_SWORD_BLOCK = sword("diamond_sword_block", 5.0F);
-	public static final Block NETHERITE_SWORD_BLOCK = sword("netherite_sword_block", 7.0F);
-	public static final Block GALAXY_SWORD_BLOCK = sword("galaxy_sword_block", 8.0F);
-	public static final Block VOID_SWORD_BLOCK = sword("void_sword_block", 10.0F);
-	public static final Block IMMORTAL_SWORD_BLOCK = sword("immortal_sword_block", 12.0F);
-	public static final Block GODLY_SWORD_BLOCK = sword("godly_sword_block", 40.0F);
+	/** A flat plate of spikes on the floor. Walk through it and it hurts. */
+	public static class SpikeTrapBlock extends ContactBlock {
+		private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
 
-	// animated blocks, one per armour set
+		public SpikeTrapBlock(BlockBehaviour.Properties properties, float damage) {
+			super(properties, damage, -1);
+		}
+
+		@Override
+		protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+			return SHAPE;
+		}
+	}
+
+	// standing sword blocks (vanilla swords only): damage per hit, stronger each tier
+	public static final Block WOODEN_SWORD_BLOCK = sword("wooden_sword_block", 2.0F);
+	public static final Block STONE_SWORD_BLOCK = sword("stone_sword_block", 3.0F);
+	public static final Block IRON_SWORD_BLOCK = sword("iron_sword_block", 4.0F);
+	public static final Block GOLDEN_SWORD_BLOCK = sword("golden_sword_block", 3.0F);
+	public static final Block DIAMOND_SWORD_BLOCK = sword("diamond_sword_block", 6.0F);
+	public static final Block NETHERITE_SWORD_BLOCK = sword("netherite_sword_block", 8.0F);
+
+	public static final Block SPIKE_TRAP = spikeTrap("spike_trap", 5.0F);
+
+	// animated blocks, one per tier
 	public static final Block GALAXY_BLOCK = registerSet("galaxy_block", 5);
 	public static final Block VOID_BLOCK = registerSet("void_block", 6);
 	public static final Block IMMORTAL_BLOCK = registerSet("immortal_block", 9);
@@ -85,6 +117,12 @@ public final class ModBlocks {
 	private static Block sword(String name, float damage) {
 		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ImmortalMod.id(name));
 		Block block = new SwordBlock(BlockBehaviour.Properties.of().strength(4.0F, 8.0F).sound(SoundType.METAL).noOcclusion().setId(key), damage);
+		return Registry.register(BuiltInRegistries.BLOCK, key, block);
+	}
+
+	private static Block spikeTrap(String name, float damage) {
+		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ImmortalMod.id(name));
+		Block block = new SpikeTrapBlock(BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().setId(key), damage);
 		return Registry.register(BuiltInRegistries.BLOCK, key, block);
 	}
 

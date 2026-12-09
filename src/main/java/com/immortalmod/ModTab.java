@@ -14,8 +14,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Two creative tabs:
- *  - "Galaxy, Void, Immortal & Godly": every tiered item (tools, armour, bows, arrows, apples, totems, ingots, ...)
- *  - "BIG BRAIN": everything else (golden food, blocks, ores, sword blocks, magic items, the hero chestplate, ...)
+ *  - "Galaxy, Void, Immortal & Godly": every tier item, tier blocks and ores, and the wand, shield and orb
+ *  - "Special Purple Items": everything else (golden food, sword blocks, spike trap, bedrock pickaxe, hearts, the hero chestplate, ...)
  * New items go into the right tab automatically. Rename the tabs in the language file (itemGroup.immortal.*).
  */
 public final class ModTab {
@@ -28,8 +28,8 @@ public final class ModTab {
 	private static boolean isTierItem(Item item) {
 		String path = BuiltInRegistries.ITEM.getKey(item).getPath();
 		boolean tierName = path.startsWith("galaxy_") || path.startsWith("void_") || path.startsWith("immortal_") || path.startsWith("godly_");
-		boolean blockLike = path.endsWith("_block") || path.endsWith("_ore");
-		return tierName && !blockLike;
+		boolean magic = path.equals("starfall_wand") || path.equals("celestial_shield") || path.equals("gravity_orb");
+		return tierName || magic;
 	}
 
 	public static void init() {

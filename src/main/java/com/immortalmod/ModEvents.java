@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -29,6 +30,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +61,7 @@ public final class ModEvents {
 		registerSwordBlocks();
 		registerOres();
 		registerMagic();
+		registerVoidPickaxe();
 	}
 
 	// ------------------------------------------------------------ hearts persist
@@ -286,9 +289,12 @@ public final class ModEvents {
 						if (!entity.isAlive() || !seen.add(entity.getId())) {
 							continue;
 						}
-						ModBlocks.SwordBlock touched = touchingSwordBlock(level, entity.getBoundingBox().inflate(0.06));
+						ModBlocks.ContactBlock touched = touchingContactBlock(level, entity.getBoundingBox().inflate(0.06));
 						if (touched != null) {
 							entity.hurtServer(level, level.damageSources().cactus(), touched.damage);
+							if (touched.slowness >= 0) {
+								entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, touched.slowness, true, false));
+							}
 						}
 					}
 				}
@@ -296,14 +302,14 @@ public final class ModEvents {
 		});
 	}
 
-	private static ModBlocks.SwordBlock touchingSwordBlock(ServerLevel level, AABB box) {
+	private static ModBlocks.ContactBlock touchingContactBlock(ServerLevel level, AABB box) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX); x++) {
 			for (int y = Mth.floor(box.minY); y <= Mth.floor(box.maxY); y++) {
 				for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ); z++) {
 					BlockState state = level.getBlockState(pos.set(x, y, z));
-					if (state.getBlock() instanceof ModBlocks.SwordBlock sword && state.getShape(level, pos).bounds().move(pos).intersects(box)) {
-						return sword;
+					if (state.getBlock() instanceof ModBlocks.ContactBlock contact && state.getShape(level, pos).bounds().move(pos).intersects(box)) {
+						return contact;
 					}
 				}
 			}
@@ -311,36 +317,19 @@ public final class ModEvents {
 		return null;
 	}
 
-	// ------------------------------------------------------------ magic items, scythe combo, galaxy arrow bonus
+	// ------------------------------------------------------------ void pickaxe: everything you mine lands in your inventory
 
-	private static boolean applyingBonus = false;
-
-	private static void registerMagic() {
-		ServerTickEvents.END_SERVER_TICK.register(MagicManager::tick);
-		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
-			MagicManager.onAttack(player, entity);
-			return InteractionResult.PASS;
-		});
-		// Galaxy arrows hit harder: the arrow entity reports the item it was shot from
-		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
-			if (applyingBonus || blocked || source.getDirectEntity() == null || !(entity.level() instanceof ServerLevel serverLevel)) {
+	private static void registerVoidPickaxe() {
+		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
+			if (!(level instanceof ServerLevel serverLevel) || !player.getMainHandItem().is(ModItems.VOID_PICKAXE)) {
 				return;
 			}
-			ItemStack shotFrom = source.getDirectEntity().getPickResult();
-			float bonus = shotFrom == null ? 0.0F : shotFrom.is(ModItems.VOID_ARROW) ? 6.0F : shotFrom.is(ModItems.GALAXY_ARROW) ? 4.0F : 0.0F;
-			if (bonus <= 0.0F) {
-				return;
-			}
-			applyingBonus = true;
-			try {
-				float remaining = entity.getHealth() - bonus;
-				if (remaining <= 0.0F) {
-					entity.kill(serverLevel);
-				} else {
-					entity.setHealth(remaining);
+			for (ItemEntity drop : serverLevel.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.5))) {
+				ItemStack stack = drop.getItem();
+				player.getInventory().add(stack);
+				if (stack.isEmpty()) {
+					drop.discard();
 				}
-			} finally {
-				applyingBonus = false;
 			}
 		});
 	}
