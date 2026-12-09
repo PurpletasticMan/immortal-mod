@@ -10,7 +10,7 @@ import json, os, random, base64, io, zipfile
 from PIL import Image, ImageDraw
 
 _EXTRA = {
-    "src/main/resources/fabric.mod.json": '{\n\t"schemaVersion": 1,\n\t"id": "immortal",\n\t"version": "${version}",\n\t"name": "Galaxy, Void, Immortal & Godly",\n\t"description": "Galaxy, Void, Immortal and Godly items by PurpletasticMan: gear, bows, magic items, totems, hearts, standing sword blocks and more.",\n\t"authors": [\n\t\t"PurpletasticMan"\n\t],\n\t"license": "CC0-1.0",\n\t"icon": "assets/immortal/icon.png",\n\t"environment": "*",\n\t"entrypoints": {\n\t\t"main": [\n\t\t\t"com.immortalmod.ImmortalMod"\n\t\t],\n\t\t"client": [\n\t\t\t"com.immortalmod.client.ImmortalModClient"\n\t\t]\n\t},\n\t"depends": {\n\t\t"fabricloader": ">=0.20.1",\n\t\t"minecraft": "~26.3",\n\t\t"java": ">=25",\n\t\t"fabric-api": "*"\n\t},\n\t"contributors": [\n\t\t"PurpletasticMan"\n\t],\n\t"custom": {\n\t\t"modmenu": {\n\t\t\t"badges": []\n\t\t},\n\t\t"credits": "PurpletasticMan"\n\t}\n}\n',
+    "src/main/resources/fabric.mod.json": '{\n\t"schemaVersion": 1,\n\t"id": "immortal",\n\t"version": "${version}",\n\t"name": "Purple Items",\n\t"description": "Purple Items by PurpletasticMan: Galaxy, Void, Immortal and Godly gear, bows, magic items, totems, hearts, sword blocks, spike traps and more.",\n\t"authors": [\n\t\t"PurpletasticMan"\n\t],\n\t"license": "CC0-1.0",\n\t"icon": "assets/immortal/icon.png",\n\t"environment": "*",\n\t"entrypoints": {\n\t\t"main": [\n\t\t\t"com.immortalmod.ImmortalMod"\n\t\t],\n\t\t"client": [\n\t\t\t"com.immortalmod.client.ImmortalModClient"\n\t\t]\n\t},\n\t"depends": {\n\t\t"fabricloader": ">=0.20.1",\n\t\t"minecraft": "~26.3",\n\t\t"java": ">=25",\n\t\t"fabric-api": "*"\n\t},\n\t"contributors": [\n\t\t"PurpletasticMan"\n\t],\n\t"custom": {\n\t\t"modmenu": {\n\t\t\t"badges": []\n\t\t},\n\t\t"credits": "PurpletasticMan"\n\t}\n}\n',
     "src/client/java/com/immortalmod/client/ImmortalModClient.java": '// Immortal & Godly - a Minecraft mod by PurpletasticMan\npackage com.immortalmod.client;\n\nimport com.immortalmod.HeroTogglePayload;\nimport com.mojang.blaze3d.platform.InputConstants;\nimport net.fabricmc.api.ClientModInitializer;\nimport net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;\nimport net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;\nimport net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;\nimport net.minecraft.client.KeyMapping;\nimport org.lwjgl.sdl.SDLScancode;\n\npublic class ImmortalModClient implements ClientModInitializer {\n\t/** Default hotkey G (change it in Options > Controls > Key Binds). Toggles the Purple Hero chestplate. */\n\tpublic static final KeyMapping HERO_KEY = KeyMappingHelper.registerKeyMapping(\n\t\t\tnew KeyMapping("key.immortal.hero", InputConstants.Type.KEYBOARD, SDLScancode.SDL_SCANCODE_G, KeyMapping.Category.MISC));\n\n\t@Override\n\tpublic void onInitializeClient() {\n\t\tClientTickEvents.END_CLIENT_TICK.register(client -> {\n\t\t\tif (client.getConnection() != null) {\n\t\t\t\twhile (HERO_KEY.consumeClick()) {\n\t\t\t\t\tClientPlayNetworking.send(HeroTogglePayload.INSTANCE);\n\t\t\t\t}\n\t\t\t}\n\t\t});\n\t\tHeartHud.init();\n\t}\n}\n',
     "src/client/java/com/immortalmod/client/HeartHud.java": '// Immortal & Godly - a Minecraft mod by PurpletasticMan\npackage com.immortalmod.client;\n\nimport com.immortalmod.ModAttachments;\nimport net.fabricmc.fabric.api.attachment.v1.AttachmentType;\nimport net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;\nimport net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;\nimport net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphicsExtractor;\nimport net.minecraft.client.renderer.RenderPipelines;\nimport net.minecraft.resources.Identifier;\nimport net.minecraft.util.Mth;\nimport net.minecraft.world.entity.player.Player;\n\n/**\n * Draws the health bar with a different look for each kind of bonus heart:\n * normal hearts stay red, Immortal hearts are dark purple, Godly hearts are white and gold.\n * Players with no bonus hearts get the untouched vanilla bar.\n */\npublic final class HeartHud {\n\tprivate static final Identifier CONTAINER = Identifier.withDefaultNamespace("hud/heart/container");\n\tprivate static final Identifier FULL = Identifier.withDefaultNamespace("hud/heart/full");\n\tprivate static final Identifier HALF = Identifier.withDefaultNamespace("hud/heart/half");\n\tprivate static final Identifier ABSORB_FULL = Identifier.withDefaultNamespace("hud/heart/absorbing_full");\n\tprivate static final Identifier ABSORB_HALF = Identifier.withDefaultNamespace("hud/heart/absorbing_half");\n\tprivate static final Identifier IMMORTAL_FULL = Identifier.fromNamespaceAndPath("immortal", "hud/heart/immortal_full");\n\tprivate static final Identifier IMMORTAL_HALF = Identifier.fromNamespaceAndPath("immortal", "hud/heart/immortal_half");\n\tprivate static final Identifier GODLY_FULL = Identifier.fromNamespaceAndPath("immortal", "hud/heart/godly_full");\n\tprivate static final Identifier GODLY_HALF = Identifier.fromNamespaceAndPath("immortal", "hud/heart/godly_half");\n\n\tprivate HeartHud() {\n\t}\n\n\tpublic static void init() {\n\t\tHudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, (HudElement original) -> (GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) -> {\n\t\t\tMinecraft minecraft = Minecraft.getInstance();\n\t\t\tPlayer player = minecraft.player;\n\t\t\tint normal = player == null ? 0 : count(player, ModAttachments.NORMAL_HEARTS);\n\t\t\tint immortal = player == null ? 0 : count(player, ModAttachments.IMMORTAL_HEARTS);\n\t\t\tint godly = player == null ? 0 : count(player, ModAttachments.GODLY_HEARTS);\n\t\t\tif (normal + immortal + godly == 0) {\n\t\t\t\toriginal.extractRenderState(graphics, deltaTracker);\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tif (minecraft.gameMode == null || !minecraft.gameMode.canHurtPlayer()) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tint health = Mth.ceil(player.getHealth());\n\t\t\tint absorption = Mth.ceil(player.getAbsorptionAmount());\n\t\t\tint maxHearts = Mth.ceil(player.getMaxHealth() / 2.0F);\n\t\t\tint total = maxHearts + Mth.ceil(absorption / 2.0F);\n\t\t\tint rows = Mth.ceil(total / 10.0F);\n\t\t\tint rowHeight = Math.max(10 - (rows - 2), 3);\n\t\t\tint baseHearts = Math.max(0, maxHearts - (normal + immortal + godly));\n\t\t\tint left = graphics.guiWidth() / 2 - 91;\n\t\t\tint top = graphics.guiHeight() - 39;\n\n\t\t\tfor (int n = total - 1; n >= 0; n--) {\n\t\t\t\tint x = left + (n % 10) * 8;\n\t\t\t\tint y = top - (n / 10) * rowHeight;\n\t\t\t\tgraphics.blitSprite(RenderPipelines.GUI_TEXTURED, CONTAINER, x, y, 9, 9);\n\t\t\t\tif (n >= maxHearts) {\n\t\t\t\t\tint point = (n - maxHearts) * 2 + 1;\n\t\t\t\t\tif (point < absorption) {\n\t\t\t\t\t\tgraphics.blitSprite(RenderPipelines.GUI_TEXTURED, ABSORB_FULL, x, y, 9, 9);\n\t\t\t\t\t} else if (point == absorption) {\n\t\t\t\t\t\tgraphics.blitSprite(RenderPipelines.GUI_TEXTURED, ABSORB_HALF, x, y, 9, 9);\n\t\t\t\t\t}\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tboolean isImmortal = n >= baseHearts + normal && n < baseHearts + normal + immortal;\n\t\t\t\tboolean isGodly = n >= baseHearts + normal + immortal;\n\t\t\t\tIdentifier full = isGodly ? GODLY_FULL : isImmortal ? IMMORTAL_FULL : FULL;\n\t\t\t\tIdentifier half = isGodly ? GODLY_HALF : isImmortal ? IMMORTAL_HALF : HALF;\n\t\t\t\tif (n * 2 + 1 < health) {\n\t\t\t\t\tgraphics.blitSprite(RenderPipelines.GUI_TEXTURED, full, x, y, 9, 9);\n\t\t\t\t} else if (n * 2 + 1 == health) {\n\t\t\t\t\tgraphics.blitSprite(RenderPipelines.GUI_TEXTURED, half, x, y, 9, 9);\n\t\t\t\t}\n\t\t\t}\n\t\t});\n\t}\n\n\tprivate static int count(Player player, AttachmentType<Integer> type) {\n\t\tInteger value = player.getAttached(type);\n\t\treturn value == null ? 0 : value;\n\t}\n}\n',
 }
@@ -297,6 +297,53 @@ def _override(name, default, size=None):
         return im
     return default
 
+def _recentre(img):
+    bb = img.getbbox()
+    if not bb:
+        return img
+    c = img.crop(bb)
+    out = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    out.alpha_composite(c, ((16 - c.width) // 2, (16 - c.height) // 2))
+    return out
+TEX["bedrock_pickaxe"] = _recentre(TEX["bedrock_pickaxe"])
+
+import math
+def _make_scythe():
+    stops = [(0.0, (38, 10, 78)), (0.4, (90, 40, 160)), (0.75, (150, 90, 215)), (1.0, (225, 185, 255))]
+    def ramp(t):
+        t = max(0, min(1, t))
+        for (a, ca), (b, cb) in zip(stops, stops[1:]):
+            if t <= b:
+                u = (t - a) / (b - a)
+                return tuple(int(ca[k] + (cb[k] - ca[k]) * u) for k in range(3)) + (255,)
+        return stops[-1][1] + (255,)
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); p = im.load()
+    for k in range(0, 13):                                   # pole, bottom-left to top
+        x = 1 + k * 0.72; y = 14.7 - k * 0.9
+        xi, yi = round(x), round(y)
+        if 0 <= xi < 16 and 0 <= yi < 16:
+            p[xi, yi] = (130, 90, 45, 255)
+            if xi + 1 < 16 and p[xi + 1, yi][3] == 0: p[xi + 1, yi] = (88, 58, 28, 255)
+    cx, cy, R = 7.0, 8.8, 6.6                                # curved blade hooking out to the right
+    for s_ in range(0, 200):
+        t = s_ / 199; th = math.radians(85 - 135 * t)
+        bx = cx + R * math.cos(th); by = cy - R * math.sin(th); wd = 3.4 * (1 - t) ** 0.8 + 0.6
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                x = round(bx) + dx; y = round(by) + dy
+                if 0 <= x < 16 and 0 <= y < 16 and (x - bx) ** 2 + (y - by) ** 2 <= (wd / 2) ** 2:
+                    d = math.hypot(x - cx, y - cy)
+                    p[x, y] = ramp(0.35 + 0.65 * min(1, max(0, (d - (R - wd / 2)) / max(wd, 0.1))))
+    out = im.copy(); po = out.load()
+    for y in range(16):
+        for x in range(16):
+            if p[x, y][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < 16 and 0 <= ny < 16 and p[nx, ny][3] > 0: po[x, y] = (18, 12, 28, 255); break
+    return out
+TEX["immortal_scythe"] = _make_scythe()
+
 for _n, _img in TEX.items():
     if "_layer_" not in _n and "_pulling_" not in _n and not _n.startswith(("heartsprite_", "block_")):
         ICONS[_n] = _img
@@ -306,7 +353,7 @@ for _n in list(ICONS):
 HANDHELD = {n for n in ICONS if n.endswith(("_pickaxe", "_axe", "_sword", "_spear", "_scythe", "_wand"))}
 
 # sword blocks
-SWORD_BLOCKS = {"iron": "iron", "diamond": "diamond", "netherite": "netherite", "galaxy": "galaxy", "void": "void", "immortal": "immortal", "godly": "godly"}
+SWORD_BLOCKS = {"wooden": "wooden", "stone": "stone", "iron": "iron", "golden": "golden", "diamond": "diamond", "netherite": "netherite"}
 def block_texture(tier):
     c = PAL[tier]
     rnd = random.Random(tier)
@@ -349,10 +396,109 @@ def armour_layer(tier, layer):
             p[rnd.randint(0, 63), rnd.randint(0, 31)] = rnd.choice(STAR[tier]) + (255,)
     return im
 
+import colorsys
+import numpy as np
+import math
+# ---- End-portal style animation: dark background, a slow nebula and several layers of tiny stars drifting
+# at different speeds. Void uses the real End portal colours; the other tiers are recolours of the same effect.
+def tileable(size, seed, cutoff):
+    rng = np.random.default_rng(seed)
+    f = np.fft.fft2(rng.standard_normal((size, size)))
+    fx = np.fft.fftfreq(size)[:, None]; fy = np.fft.fftfreq(size)[None, :]
+    f *= np.exp(-(np.sqrt(fx**2 + fy**2) / cutoff) ** 2)
+    n = np.real(np.fft.ifft2(f)); return (n - n.min()) / (n.max() - n.min())
+def apply_ramp(v, ramp):
+    xs = [t for t, _ in ramp]
+    return np.stack([np.interp(v, xs, [c[k] for _, c in ramp]) for k in range(3)], axis=-1)
+SETRAMP = {
+    "galaxy":   [(0.0, (18, 36, 110)), (0.4, (40, 90, 200)), (0.75, (90, 160, 245)), (1.0, (200, 235, 255))],
+    "void":     [(0.0, (1, 2, 6)), (0.35, (6, 20, 34)), (0.7, (12, 86, 102)), (1.0, (80, 205, 210))],
+    "immortal": [(0.0, (10, 3, 22)), (0.35, (42, 14, 78)), (0.7, (90, 36, 150)), (1.0, (165, 100, 225))],
+    "godly":    [(0.0, (196, 146, 44)), (0.18, (150, 165, 205)), (0.55, (222, 230, 246)), (1.0, (255, 255, 255))],
+}
+PORTAL = {
+    "void":     dict(bg=(2, 9, 12), neb=(10, 70, 80), stars=[(40, 210, 180), (40, 130, 210), (30, 200, 120), (150, 240, 235)]),
+    "galaxy":   dict(bg=(4, 8, 34), neb=(24, 52, 150), stars=[(90, 150, 255), (60, 100, 230), (150, 200, 255), (210, 230, 255)]),
+    "immortal": dict(bg=(10, 2, 24), neb=(70, 24, 120), stars=[(170, 90, 240), (120, 50, 200), (220, 160, 255), (240, 190, 255)]),
+    "godly":    dict(bg=(214, 224, 246), neb=(255, 255, 255), stars=[(255, 214, 100), (255, 236, 160), (236, 190, 70), (255, 245, 200)]),
+}
+TIER_PREFIX = ("galaxy", "void", "immortal", "godly")
+def portal_fields(tier, size, frames, seed, n_layers, density, speeds):
+    P = PORTAL[tier]; rng = np.random.default_rng(seed)
+    A_ = tileable(size, int(rng.integers(1_000_000_000)), 0.06 if size > 16 else 0.16)
+    B_ = tileable(size, int(rng.integers(1_000_000_000)), 0.06 if size > 16 else 0.16)
+    layers = []
+    for li in range(n_layers):
+        m = np.zeros((size, size))
+        for _ in range(max(2, int(size * size * density))):
+            m[int(rng.integers(size)), int(rng.integers(size))] = rng.uniform(0.5, 1.0)
+        layers.append((m, np.array(P["stars"][li % len(P["stars"])], float), speeds[li % len(speeds)]))
+    out = []
+    for f in range(frames):
+        t = f / frames * math.tau
+        N = np.clip(0.5 + (math.cos(t) * (A_ - 0.5) + math.sin(t) * (B_ - 0.5)) * 1.6, 0, 1)
+        S = np.zeros((size, size, 3))
+        for m, col, (dx, dy) in layers:
+            r = np.roll(m, (dy * f, dx * f), axis=(0, 1))
+            glow = 0.28 * (np.roll(r, 1, 0) + np.roll(r, -1, 0) + np.roll(r, 1, 1) + np.roll(r, -1, 1))
+            S += (r + glow)[..., None] * col
+        out.append((N, S))
+    return out
+def set_block(name, frames=16, size=64):
+    P = PORTAL[name]; bg = np.array(P["bg"], float); neb = np.array(P["neb"], float)
+    fields = portal_fields(name, size, frames, sum(map(ord, name)), 5, 0.010, [(4, 0), (-4, 4), (0, -8), (8, 4), (-8, -4)])
+    strip = Image.new("RGB", (size, size * frames))
+    for f, (N, S) in enumerate(fields):
+        if name == "godly":
+            sa = np.clip(S.sum(-1) / 255.0 / 1.4, 0, 1)[..., None]
+            img = (bg - 38 * (1 - N)[..., None]) * (1 - 0.8 * sa) + np.array([255, 205, 90]) * 0.8 * sa
+            band = 0.5 + 0.5 * np.sin((np.add.outer(np.arange(size), np.arange(size))) * math.tau * 3 / size - f / frames * math.tau)
+            ray = (np.clip((band - 0.8) * 5, 0, 1) * 0.35)[..., None]
+            img = img * (1 - ray) + np.array([255, 226, 130]) * ray
+        else:
+            img = bg + N[..., None] * neb * 0.9 + S
+        strip.paste(Image.fromarray(np.clip(img, 0, 255).astype("uint8"), "RGB"), (0, f * size))
+    return strip.convert("RGBA")
+
+def anim_icon(name, img, tier, frames=16):
+    """Turns a static 16x16 item icon into an animated one: the item's own shading is kept, filled with the portal effect."""
+    a = np.array(img.convert("RGBA")).astype(float); alpha = a[..., 3]
+    lum = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    lo, hi = lum[alpha > 0].min(), lum[alpha > 0].max()
+    L = np.clip((lum - lo) / (hi - lo + 1e-6), 0, 1)
+    wood = np.zeros(alpha.shape, bool)
+    for y in range(a.shape[0]):
+        for x in range(a.shape[1]):
+            if alpha[y, x] > 0:
+                h, s_, v = colorsys.rgb_to_hsv(*(a[y, x, :3] / 255))
+                wood[y, x] = 8 <= h * 360 <= 55 and s_ > 0.25
+    base = apply_ramp(0.08 + 0.84 * L, SETRAMP[tier])
+    fields = portal_fields(tier, 16, frames, sum(map(ord, name)), 3, 0.05, [(1, 0), (-1, 1), (0, -1)])
+    strip = Image.new("RGBA", (16, 16 * frames))
+    for f, (N, S) in enumerate(fields):
+        if tier == "godly":
+            sa = np.clip(S.sum(-1) / 255.0 / 1.4, 0, 1)[..., None]
+            col = base * (0.88 + 0.12 * N[..., None]) * (1 - 0.55 * sa) + np.array([255, 205, 90]) * 0.55 * sa
+        else:
+            col = base * (0.6 + 0.55 * N[..., None]) + S * (0.3 + 0.7 * L)[..., None] * 0.75
+        col = np.clip(col, 0, 255)
+        col[wood] = a[..., :3][wood]
+        strip.paste(Image.fromarray(np.dstack([col, alpha]).astype("uint8"), "RGBA"), (0, f * 16))
+    return strip
+
+def save_item_tex(name, img):
+    tier = next((t for t in TIER_PREFIX if name.startswith(t + "_")), None)
+    path = f"{A}/textures/item/{name}.png"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if tier and img.height == 16 and not os.path.exists(name + ".png"):   # your own uploaded PNG is never animated for you
+        anim_icon(name, img, tier).save(path)
+        w(path + ".mcmeta", {"animation": {"frametime": 3, "interpolate": False}})
+    else:
+        img.save(path)
+
 # ------------------------------------------------------------ write textures + models
 for name, img in ICONS.items():
-    os.makedirs(f"{A}/textures/item", exist_ok=True)
-    img.save(f"{A}/textures/item/{name}.png")
+    save_item_tex(name, img)
     parent = "minecraft:item/handheld" if name in HANDHELD else "minecraft:item/generated"
     w(f"{A}/models/item/{name}.json", {"parent": parent, "textures": {"layer0": f"{NS}:item/{name}"}})
     w(f"{A}/items/{name}.json", {"model": {"type": "minecraft:model", "model": f"{NS}:item/{name}"}})
@@ -375,17 +521,32 @@ def sword_model(tex):
         _box([7.2, 1, 7.2], [8.8, 5.5, 8.8], (3, 0), (3, 1)),     # grip
         _box([6.8, 0, 6.8], [9.2, 1, 9.2], (2, 0), (2, 1)),       # pommel
     ]}
+
+SWB = {"wooden": [(80, 55, 25), (150, 110, 60), (190, 150, 90)], "stone": [(70, 70, 70), (128, 128, 128), (175, 175, 175)],
+       "iron": [(60, 62, 70), (190, 195, 205), (245, 248, 252)], "golden": [(180, 120, 20), (240, 190, 40), (255, 240, 130)],
+       "diamond": [(18, 70, 80), (60, 215, 205), (200, 255, 250)], "netherite": [(22, 18, 24), (78, 70, 84), (140, 130, 150)]}
+def sword_palette(tier):
+    """16x16 colour palette the standing-sword model reads its colours from (4x4 cells)."""
+    dk, md, lt = SWB[tier]
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 255)); p = im.load()
+    cells = {(0, 0): lt, (1, 0): md, (2, 0): (212, 170, 60), (3, 0): (110, 72, 36),
+             (0, 1): dk, (1, 1): lt, (2, 1): (150, 110, 30), (3, 1): (70, 46, 22)}
+    for (cx, cy), col in cells.items():
+        for y in range(cy * 4, cy * 4 + 4):
+            for x in range(cx * 4, cx * 4 + 4):
+                p[x, y] = col + (255,)
+    return im
 FACING_STATES = {"up": {}, "down": {"x": 180}, "north": {"x": 90}, "east": {"x": 90, "y": 90}, "south": {"x": 90, "y": 180}, "west": {"x": 90, "y": 270}}
 for tier in SWORD_BLOCKS:
     name = f"{tier}_sword_block"
     os.makedirs(f"{A}/textures/block", exist_ok=True)
-    _override(name, TEX.get(f"block_{name}") or block_texture(tier)).save(f"{A}/textures/block/{name}.png")
+    _override(name, sword_palette(tier)).save(f"{A}/textures/block/{name}.png")
     model = sword_model(f"{NS}:block/{name}")
     if os.path.exists(f"{name}_model.json"):
         model = json.load(open(f"{name}_model.json"))
     w(f"{A}/models/block/{name}.json", model)
     w(f"{A}/blockstates/{name}.json", {"variants": {f"facing={k}": dict({"model": f"{NS}:block/{name}"}, **v) for k, v in FACING_STATES.items()}})
-    icon = f"minecraft:item/{tier}_sword" if tier in ("iron", "diamond", "netherite") else f"{NS}:item/{tier}_sword"
+    icon = f"minecraft:item/{tier}_sword"
     w(f"{A}/models/item/{name}.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": icon}})
     w(f"{A}/items/{name}.json", {"model": {"type": "minecraft:model", "model": f"{NS}:item/{name}"}})
     w(f"{D}/{NS}/loot_table/blocks/{name}.json", {
@@ -393,56 +554,53 @@ for tier in SWORD_BLOCKS:
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{name}"}],
                    "condition": {"type": "minecraft:survives_explosion"}}]})
 
+
+# ---- spike trap: a flat plate of spikes you can walk through (no collision) that hurts whatever touches it
+def spike_icon():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); p = im.load()
+    for x in range(1, 15):
+        for y in (12, 13): p[x, y] = (96, 100, 110, 255)
+        p[x, 12] = (150, 155, 165, 255)
+        p[x, 14] = (50, 52, 60, 255)
+    for cx in (3, 7, 11):
+        for dy in range(9):
+            half = dy // 3
+            for dx in range(-half, half + 1):
+                x = cx + dx; y = 3 + dy
+                p[x, y] = (214, 219, 228, 255) if dx < 0 else (128, 134, 146, 255) if dx == 0 else (84, 88, 100, 255)
+    out = im.copy(); po = out.load()
+    for y in range(16):
+        for x in range(16):
+            if p[x, y][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < 16 and 0 <= ny < 16 and p[nx, ny][3] > 0: po[x, y] = (18, 12, 28, 255); break
+    return out
+def spike_model(tex):
+    els = [_box([0, 0, 0], [16, 1.5, 16], (0, 1), (1, 0))]
+    for gx in (1.5, 5.5, 9.5, 13.5):
+        for gz in (1.5, 5.5, 9.5, 13.5):
+            els.append(_box([gx - 0.5, 1.5, gz - 0.5], [gx + 1.5, 3.5, gz + 1.5], (1, 0), (1, 1)))
+            els.append(_box([gx, 3.5, gz], [gx + 1, 7, gz + 1], (0, 0), (1, 0)))
+            els.append(_box([gx + 0.25, 7, gz + 0.25], [gx + 0.75, 9, gz + 0.75], (0, 0), (0, 0)))
+    return {"textures": {"0": tex, "particle": tex}, "elements": els}
+_n = "spike_trap"
+sword_palette("iron").save(f"{A}/textures/block/{_n}.png") if not os.path.exists(f"{_n}.png") else Image.open(f"{_n}.png").save(f"{A}/textures/block/{_n}.png")
+_model = spike_model(f"{NS}:block/{_n}")
+if os.path.exists(f"{_n}_model.json"):
+    _model = json.load(open(f"{_n}_model.json"))
+w(f"{A}/models/block/{_n}.json", _model)
+w(f"{A}/blockstates/{_n}.json", {"variants": {"": {"model": f"{NS}:block/{_n}"}}})
+os.makedirs(f"{A}/textures/item", exist_ok=True)
+_override(_n, spike_icon(), (16, 16)).save(f"{A}/textures/item/{_n}.png")
+w(f"{A}/models/item/{_n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{_n}"}})
+w(f"{A}/items/{_n}.json", {"model": {"type": "minecraft:model", "model": f"{NS}:item/{_n}"}})
+w(f"{D}/{NS}/loot_table/blocks/{_n}.json", {"type": "minecraft:block",
+    "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{_n}"}], "condition": {"type": "minecraft:survives_explosion"}}]})
+
 # ------------------------------------------------------------ animated set blocks (16x16 frames stacked vertically)
 import math
 import numpy as np
-# ---- 64x64 animated set blocks (frames stacked vertically), no outline
-def tileable(size, seed, cutoff):
-    rng = np.random.default_rng(seed)
-    f = np.fft.fft2(rng.standard_normal((size, size)))
-    fx = np.fft.fftfreq(size)[:, None]; fy = np.fft.fftfreq(size)[None, :]
-    f *= np.exp(-(np.sqrt(fx**2 + fy**2) / cutoff) ** 2)
-    n = np.real(np.fft.ifft2(f)); return (n - n.min()) / (n.max() - n.min())
-def apply_ramp(v, ramp):
-    xs = [t for t, _ in ramp]
-    return np.stack([np.interp(v, xs, [c[k] for _, c in ramp]) for k in range(3)], axis=-1)
-SETRAMP = {
-    "galaxy":   [(0.0,(5,10,40)),(0.45,(20,50,150)),(0.8,(70,130,235)),(1.0,(170,215,255))],
-    "immortal": [(0.0,(8,2,20)),(0.45,(45,15,90)),(0.8,(110,50,175)),(1.0,(190,130,240))],
-    "void":     [(0.0,(0,0,4)),(0.5,(4,14,24)),(0.8,(14,80,95)),(1.0,(90,220,225))],
-    "godly":    [(0.0,(196,208,236)),(0.5,(236,241,252)),(1.0,(255,255,255))],
-}
-SETSTAR = {"galaxy": (255,255,255), "immortal": (235,200,255), "void": (150,250,250), "godly": (255,226,130)}
-def set_block(name, frames=16, size=64):
-    rng = np.random.default_rng(sum(map(ord, name)))
-    A1, B1 = tileable(size, rng.integers(1e9), 0.05), tileable(size, rng.integers(1e9), 0.05)
-    A2, B2 = tileable(size, rng.integers(1e9), 0.11), tileable(size, rng.integers(1e9), 0.11)
-    stars = [(int(rng.integers(0, size)), int(rng.integers(0, size)), rng.uniform(0, math.tau)) for _ in range(46)]
-    yy, xx = np.mgrid[0:size, 0:size]
-    strip = Image.new("RGB", (size, size * frames))
-    for f in range(frames):
-        t = f / frames * math.tau
-        v = 0.65 * (math.cos(t) * A1 + math.sin(t) * B1) + 0.35 * (math.cos(t) * A2 + math.sin(t) * B2)
-        v = (v - v.min()) / (v.max() - v.min() + 1e-9)
-        if name == "void": v = v ** 1.8
-        img = apply_ramp(v, SETRAMP[name])
-        if name == "godly":
-            band = 0.5 + 0.5 * np.sin((xx + yy) * math.tau * 3 / size - t)
-            ray = np.clip((band - 0.8) * 5, 0, 1)[..., None] * 0.45
-            img = img * (1 - ray) + np.array([255, 226, 130]) * ray
-        else:
-            for (sx, sy, ph) in stars:
-                b = 0.5 + 0.5 * math.sin(2 * t + ph)
-                if b > 0.5:
-                    k = (b - 0.5) * 2
-                    img[sy, sx] = img[sy, sx] * (1 - k) + np.array(SETSTAR[name]) * k
-                    if b > 0.9:
-                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                            nx, ny = (sx + dx) % size, (sy + dy) % size
-                            img[ny, nx] = img[ny, nx] * 0.6 + np.array(SETSTAR[name]) * 0.4
-        strip.paste(Image.fromarray(np.clip(img, 0, 255).astype("uint8"), "RGB"), (0, f * size))
-    return strip.convert("RGBA")
-
 SET_BLOCKS = {"galaxy": "galaxy", "void": "void", "immortal": "immortal", "godly": "godly"}
 FRAMES = 16
 def _noise(x, y, seed):
@@ -492,7 +650,7 @@ for setname, pal in SET_BLOCKS.items():
     name = f"{setname}_block"
     os.makedirs(f"{A}/textures/block", exist_ok=True)
     _override(name, set_block(setname)).save(f"{A}/textures/block/{name}.png")
-    w(f"{A}/textures/block/{name}.png.mcmeta", {"animation": {"frametime": 3, "interpolate": True}})
+    w(f"{A}/textures/block/{name}.png.mcmeta", {"animation": {"frametime": 2, "interpolate": False}})
     w(f"{A}/models/block/{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/{name}"}})
     w(f"{A}/blockstates/{name}.json", {"variants": {"": {"model": f"{NS}:block/{name}"}}})
     w(f"{A}/items/{name}.json", {"model": {"type": "minecraft:model", "model": f"{NS}:block/{name}"}})
@@ -525,7 +683,7 @@ for _b in BOWS:
     for _st in ("", "_pulling_0", "_pulling_1", "_pulling_2"):
         _n = _b + _st
         os.makedirs(f"{A}/textures/item", exist_ok=True)
-        _override(_n, TEX[_n]).save(f"{A}/textures/item/{_n}.png")
+        save_item_tex(_n, _override(_n, TEX[_n]))
         w(f"{A}/models/item/{_n}.json", {"parent": "minecraft:item/bow", "textures": {"layer0": f"{NS}:item/{_n}"}})
     w(f"{A}/items/{_b}.json", {"model": {"type": "minecraft:condition", "property": "minecraft:using_item",
         "on_false": {"type": "minecraft:model", "model": f"{NS}:item/{_b}"},
@@ -651,9 +809,9 @@ shaped("gravity_orb", ["PGP", "GNG", "PGP"], {"P": m("ender_pearl"), "G": i("gal
 shaped("immortal_scythe", ["III", " IS", "  S"], {"I": i("immortal_ingot"), "S": m("blaze_rod")}, i("immortal_scythe"))
 
 # sword blocks via stonecutter
-for _t, _sword in (("iron", m("iron_sword")), ("diamond", m("diamond_sword")), ("netherite", m("netherite_sword")),
-                   ("galaxy", i("galaxy_sword")), ("void", i("void_sword")), ("immortal", i("immortal_sword")), ("godly", i("godly_sword"))):
-    stonecut(f"{_t}_sword_block", _sword, i(f"{_t}_sword_block"))
+for _t in ("wooden", "stone", "iron", "golden", "diamond", "netherite"):
+    stonecut(f"{_t}_sword_block", m(f"{_t}_sword"), i(f"{_t}_sword_block"))
+shaped("spike_trap", ["BBB", "BIB", "SSS"], {"B": m("iron_bars"), "I": m("iron_ingot"), "S": m("stone")}, i("spike_trap"), 2)
 
 # ------------------------------------------------------------ tags
 def tag(path, values):
@@ -691,13 +849,14 @@ tag("item/enchantable/equippable", heads + chests + legs + feet)
 # durability only matters for the breakable stuff: sword blocks (iron/diamond/netherite) and purple hero armour
 tag("item/enchantable/durability", [i("iron_sword_block"), i("diamond_sword_block"), i("netherite_sword_block")] + heads[2:] + chests[3:4] + chests[2:3] + legs[2:] + feet[2:] + [i("purple_hero_chestplate")] + [i("galaxy_sword"), i("galaxy_pickaxe"), i("galaxy_axe"), i("galaxy_bow"), i("void_sword"), i("void_pickaxe"), i("void_axe"), i("void_bow")])
 ORES = ["galaxy", "void", "immortal", "godly"]
-tag("block/mineable/pickaxe", [i(f"{t}_sword_block") for t in SWORD_BLOCKS] + [i(f"{t}_block") for t in SET_BLOCKS] + [i(f"{t}_ore") for t in ORES])
+tag("block/mineable/pickaxe", [i(f"{t}_sword_block") for t in SWORD_BLOCKS] + [i("spike_trap")] + [i(f"{t}_block") for t in SET_BLOCKS] + [i(f"{t}_ore") for t in ORES])
 tag("block/needs_diamond_tool", [i(f"{t}_ore") for t in ORES])
 
 # ------------------------------------------------------------ language
 NAMES = {
  "itemGroup.immortal.tiers": "Galaxy, Void, Immortal & Godly",
- "itemGroup.immortal.extras": "BIG BRAIN",
+ "itemGroup.immortal.extras": "Special Purple Items",
+ "block.immortal.spike_trap": "Spike Trap",
  "item.immortal.immortal_ingot": "Immortal Ingot", "item.immortal.godly_ingot": "Godly Ingot",
  "item.immortal.golden_steak": "Golden Steak", "item.immortal.golden_porkchop": "Golden Porkchop",
  "item.immortal.golden_chicken": "Golden Chicken", "item.immortal.golden_mutton": "Golden Mutton",
